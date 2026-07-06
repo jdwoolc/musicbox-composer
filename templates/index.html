@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Music Box Composer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="toolbar">
+    <h1>🎵 Music Box Composer</h1>
+
+    <div class="group transport">
+      <button id="playBtn" class="primary" title="Play / Stop (Space)">▶ Play</button>
+      <label class="loop">
+        <input type="checkbox" id="loopChk" /> Loop
+      </label>
+    </div>
+
+    <div class="group">
+      <label for="bpm">BPM</label>
+      <input type="number" id="bpm" min="20" max="400" value="120" />
+    </div>
+
+    <div class="group beatnav">
+      <button id="prevBtn" title="Previous beat (←)">◀</button>
+      <span id="beatLabel" class="beat-label">Beat 1 / 16</span>
+      <button id="nextBtn" title="Next beat (→)">▶</button>
+    </div>
+
+    <div class="group">
+      <button id="addBtn" title="Add a beat at the end">+ Beat</button>
+      <button id="insertBtn" title="Insert a beat at the cursor">Insert</button>
+      <button id="dupBtn" title="Duplicate the current beat">Duplicate</button>
+      <button id="delBtn" title="Delete the current beat">Delete</button>
+      <button id="clearBtn" title="Clear all notes">Clear</button>
+    </div>
+
+    <div class="group storage">
+      <button id="newBtn">New</button>
+      <select id="loadSelect" title="Saved compositions">
+        <option value="">— load —</option>
+      </select>
+      <button id="loadBtn">Load</button>
+      <button id="saveBtn" class="primary">Save</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid" aria-label="composition grid"></div>
+    <p class="hint">
+      Click cells to toggle notes · drag to paint · click a beat number to move the
+      cursor · <kbd>←</kbd>/<kbd>→</kbd> move · <kbd>Space</kbd> play/stop
+    </p>
+  </main>
+
+  <div id="status" class="status"></div>
+
+  <script>
+    // Single source of truth for the scale, injected from notes.py.
+    window.NOTES = {{ notes | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
