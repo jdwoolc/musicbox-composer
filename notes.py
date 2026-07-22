@@ -9,7 +9,7 @@ sounds like a real music box.
 
 # Ascending order, exactly as printed on a 30-note music-box strip.
 NOTE_NAMES = [
-    "C1", "D1", "G1", "A1", "B1", "C2", "d2", "e2", "f2", "f#2",
+    "C1", "D1", "G1", "A1", "B1", "C2", "D2", "E2", "F2", "F#2",
     "G2", "G#2", "A2", "A#2", "B2", "C3", "C#3", "D3", "D#3", "E3",
     "F3", "F#3", "G3", "G#3", "A3", "A#3", "B3", "C4", "D4", "E4",
 ]
@@ -25,7 +25,7 @@ _SEMITONES = {
 
 
 def note_frequency(name, octave_offset=OCTAVE_OFFSET):
-    """Return the frequency in Hz for a strip label like ``"C1"`` or ``"f#2"``."""
+    """Return the frequency in Hz for a strip label like ``"C1"`` or ``"F#2"``."""
     octave = int(name[-1])
     letter = name[:-1].upper()
     semitone = _SEMITONES[letter]

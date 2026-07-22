@@ -11,9 +11,9 @@
   --cursor: #7aa2ff;
   --play: #64d6a4;
   --grid-line: #3a3340;
-  --label-w: 58px;
-  --beat-w: 26px;
-  --cell-h: 21px;
+  --label-w: 48px;   /* beat-number column on the left */
+  --note-w: 34px;    /* one note column across the top */
+  --cell-h: 22px;
 }
 
 * { box-sizing: border-box; }
@@ -105,11 +105,13 @@ main { padding: 16px; }
   border-bottom: 1px solid var(--grid-line);
 }
 
+/* note-name headers across the top (click to preview) */
 .colhead {
   position: sticky;
   top: 0;
   z-index: 2;
-  height: 24px;
+  width: var(--note-w);
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -122,9 +124,11 @@ main { padding: 16px; }
   user-select: none;
 }
 .colhead:hover { color: var(--ink); }
+.colhead.anchor { color: var(--accent); font-weight: 700; }
+.colhead.sharp { background: #221b28; }
 .colhead.cursor { color: var(--cursor); font-weight: 700; }
-.colhead.play { color: var(--play); font-weight: 700; }
 
+/* beat-number labels down the left */
 .rowlabel {
   position: sticky;
   left: 0;
@@ -133,35 +137,42 @@ main { padding: 16px; }
   height: var(--cell-h);
   display: flex;
   align-items: center;
-  padding-left: 8px;
+  justify-content: center;
   font-size: 11px;
   color: var(--muted);
   background: var(--panel);
   border-right: 1px solid var(--grid-line);
   border-bottom: 1px solid #221d28;
+  cursor: pointer;
   user-select: none;
 }
-.rowlabel.anchor { color: var(--accent); font-weight: 700; }
+.rowlabel:hover { color: var(--ink); }
+.rowlabel.cursor { color: var(--cursor); font-weight: 700; }
+.rowlabel.play { color: var(--play); font-weight: 700; }
 
 .cell {
-  width: var(--beat-w);
+  width: var(--note-w);
   height: var(--cell-h);
   border-right: 1px solid var(--grid-line);
   border-bottom: 1px solid #221d28;
   background: var(--panel-2);
 }
 .cell.sharp { background: #29222f; }
-.cell.anchor { border-bottom-color: #453a4d; }
+.cell.anchor { border-right-color: #453a4d; }
 
+.cell.cursor-row { background: rgba(122, 162, 255, 0.10); }
 .cell.cursor-col { background: rgba(122, 162, 255, 0.10); }
-.cell.play-col { background: rgba(100, 214, 164, 0.14); }
+.cell.cursor-row.cursor-col { background: rgba(122, 162, 255, 0.20); }
+.cell.play-row { background: rgba(100, 214, 164, 0.14); }
 
 .cell.on {
   background: radial-gradient(circle at center, var(--on) 45%, #caa055 100%);
   box-shadow: inset 0 0 3px var(--on-glow);
 }
-.cell.on.cursor-col { box-shadow: inset 0 0 0 2px var(--cursor), inset 0 0 3px var(--on-glow); }
-.cell.on.play-col { box-shadow: inset 0 0 0 2px var(--play), inset 0 0 3px var(--on-glow); }
+/* the crosshair intersection gets a ring (the 't' toggle target) */
+.cell.cursor-cell { box-shadow: inset 0 0 0 2px var(--cursor); }
+.cell.on.cursor-cell { box-shadow: inset 0 0 0 2px var(--cursor), inset 0 0 3px var(--on-glow); }
+.cell.on.play-row { box-shadow: inset 0 0 0 2px var(--play), inset 0 0 3px var(--on-glow); }
 
 .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
 kbd {

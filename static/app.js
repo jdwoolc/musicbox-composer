@@ -10,71 +10,76 @@ const START_BEATS = 16;
 const state = {
   bpm: 120,
   beats: [],       // beats[b] = Set of active note indices
-  cursor: 0,       // edit cursor (a beat index)
+  cursor: 0,       // edit cursor: beat index (row)
+  noteCursor: 0,   // edit cursor: note index (column)
   currentName: "untitled",
 };
 
 for (let i = 0; i < START_BEATS; i++) state.beats.push(new Set());
 
-// Display order: highest note on top. NOTES is ascending, so reverse for rows.
-const ROW_ORDER = NOTES.map((n) => n.index).reverse();
+// Notes run left→right across the top, ascending (low note at the left).
+const COL_ORDER = NOTES.map((n) => n.index);
 
-// cellEls[beat][note] = <div.cell>  ;  colCells[beat] = [30 cells]
+// cellEls[beat][note] = <div.cell>  ;  rowCells[beat] = [30 cells across]
 let cellEls = [];
-let colCells = [];
-let colHeads = [];
+let rowCells = [];
+let beatLabels = [];
+let noteHeads = [];
 
 const gridEl = document.getElementById("grid");
 const beatLabel = document.getElementById("beatLabel");
 
 // ---------------------------------------------------------------------------
-// Grid rendering
+// Grid rendering — beats are rows (scroll vertically), notes are columns
 // ---------------------------------------------------------------------------
 function renderGrid() {
   const nBeats = state.beats.length;
   gridEl.style.gridTemplateColumns =
-    `var(--label-w) repeat(${nBeats}, var(--beat-w))`;
+    `var(--label-w) repeat(${NOTE_COUNT}, var(--note-w))`;
   gridEl.innerHTML = "";
 
   cellEls = Array.from({ length: nBeats }, () => new Array(NOTE_COUNT));
-  colCells = Array.from({ length: nBeats }, () => []);
-  colHeads = new Array(nBeats);
+  rowCells = Array.from({ length: nBeats }, () => []);
+  beatLabels = new Array(nBeats);
+  noteHeads = new Array(NOTE_COUNT);
 
-  // Header row: corner + one clickable number per beat.
+  // Header row: corner + one column header per note (click to preview).
   const corner = document.createElement("div");
   corner.className = "corner";
   gridEl.appendChild(corner);
 
-  for (let b = 0; b < nBeats; b++) {
+  for (const noteIdx of COL_ORDER) {
+    const note = NOTES[noteIdx];
     const h = document.createElement("div");
-    h.className = "colhead";
-    h.textContent = b + 1;
-    h.dataset.beat = b;
-    colHeads[b] = h;
+    h.className = "colhead" +
+      (note.name.includes("#") ? " sharp" : "") +
+      (note.name[0].toUpperCase() === "C" ? " anchor" : "");
+    h.textContent = note.name;
+    h.dataset.note = noteIdx;
+    noteHeads[noteIdx] = h;
     gridEl.appendChild(h);
   }
 
-  // One row per note (high to low).
-  for (const noteIdx of ROW_ORDER) {
-    const note = NOTES[noteIdx];
-    const isSharp = note.name.includes("#");
-    const isAnchor = note.name[0].toUpperCase() === "C";
-
+  // One row per beat (top to bottom).
+  for (let b = 0; b < nBeats; b++) {
     const label = document.createElement("div");
-    label.className = "rowlabel" + (isAnchor ? " anchor" : "");
-    label.textContent = note.name;
+    label.className = "rowlabel";
+    label.textContent = b + 1;
+    label.dataset.beat = b;
+    beatLabels[b] = label;
     gridEl.appendChild(label);
 
-    for (let b = 0; b < nBeats; b++) {
+    for (const noteIdx of COL_ORDER) {
+      const note = NOTES[noteIdx];
       const cell = document.createElement("div");
       cell.className = "cell" +
-        (isSharp ? " sharp" : "") +
-        (isAnchor ? " anchor" : "");
+        (note.name.includes("#") ? " sharp" : "") +
+        (note.name[0].toUpperCase() === "C" ? " anchor" : "");
       cell.dataset.beat = b;
       cell.dataset.note = noteIdx;
       if (state.beats[b].has(noteIdx)) cell.classList.add("on");
       cellEls[b][noteIdx] = cell;
-      colCells[b].push(cell);
+      rowCells[b].push(cell);
       gridEl.appendChild(cell);
     }
   }
@@ -108,9 +113,16 @@ function cellFromEvent(e) {
 }
 
 gridEl.addEventListener("mousedown", (e) => {
+  // Click a beat number (left) to move the cursor.
+  const label = e.target.closest ? e.target.closest(".rowlabel") : null;
+  if (label) {
+    setCursor(+label.dataset.beat);
+    return;
+  }
+  // Click a note name (top) to preview that note.
   const head = e.target.closest ? e.target.closest(".colhead") : null;
   if (head) {
-    setCursor(+head.dataset.beat);
+    ensureAudio().then(() => previewNote(+head.dataset.note));
     return;
   }
   const c = cellFromEvent(e);
@@ -120,6 +132,7 @@ gridEl.addEventListener("mousedown", (e) => {
   painting = true;
   setCell(c.beat, c.note, paintValue);
   setCursor(c.beat);
+  setNoteCursor(c.note);
   ensureAudio().then(() => { if (paintValue) previewNote(c.note); });
 });
 
@@ -132,13 +145,21 @@ gridEl.addEventListener("mouseover", (e) => {
 window.addEventListener("mouseup", () => { painting = false; });
 
 // ---------------------------------------------------------------------------
-// Cursor
+// Cursor — a 2D crosshair: a beat row × a note column
 // ---------------------------------------------------------------------------
 function applyCursorHighlight() {
-  colCells.forEach((cells, b) => {
-    const on = b === state.cursor;
-    cells.forEach((c) => c.classList.toggle("cursor-col", on));
-    if (colHeads[b]) colHeads[b].classList.toggle("cursor", on);
+  rowCells.forEach((cells, b) => {
+    const rowOn = b === state.cursor;
+    if (beatLabels[b]) beatLabels[b].classList.toggle("cursor", rowOn);
+    cells.forEach((c, j) => {
+      const colOn = COL_ORDER[j] === state.noteCursor;
+      c.classList.toggle("cursor-row", rowOn);
+      c.classList.toggle("cursor-col", colOn);
+      c.classList.toggle("cursor-cell", rowOn && colOn);
+    });
+  });
+  noteHeads.forEach((h, noteIdx) => {
+    if (h) h.classList.toggle("cursor", noteIdx === state.noteCursor);
   });
 }
 
@@ -148,8 +169,26 @@ function setCursor(b) {
   state.cursor = b;
   applyCursorHighlight();
   updateBeatLabel();
-  const head = colHeads[b];
-  if (head) head.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const label = beatLabels[b];
+  if (label) label.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function setNoteCursor(n) {
+  n = Math.max(0, Math.min(NOTE_COUNT - 1, n));
+  if (n === state.noteCursor) return;
+  state.noteCursor = n;
+  applyCursorHighlight();
+  const head = noteHeads[n];
+  if (head) head.scrollIntoView({ inline: "nearest", block: "nearest" });
+}
+
+// Toggle the note under the crosshair (used by the 't' key).
+function toggleAtCursor() {
+  const beat = state.cursor;
+  const note = state.noteCursor;
+  const value = !state.beats[beat].has(note);
+  setCell(beat, note, value);
+  if (value) ensureAudio().then(() => previewNote(note));
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +300,7 @@ let nextBeatTime = 0;
 let playbackBeat = 0;
 let scheduledQueue = []; // {beat, time} for the visual playhead
 let rafId = null;
-let lastPlayCol = -1;
+let lastPlayRow = -1;
 
 function secondsPerBeat() {
   return 60.0 / state.bpm;
@@ -295,21 +334,22 @@ function visualTick() {
   while (scheduledQueue.length && scheduledQueue[0].time <= now) {
     cur = scheduledQueue.shift().beat;
   }
-  if (cur !== -1 && cur !== lastPlayCol) setPlayColumn(cur);
+  if (cur !== -1 && cur !== lastPlayRow) setPlayRow(cur);
   rafId = requestAnimationFrame(visualTick);
 }
 
-function setPlayColumn(b) {
-  if (lastPlayCol >= 0 && colCells[lastPlayCol]) {
-    colCells[lastPlayCol].forEach((c) => c.classList.remove("play-col"));
-    if (colHeads[lastPlayCol]) colHeads[lastPlayCol].classList.remove("play");
+function setPlayRow(b) {
+  if (lastPlayRow >= 0 && rowCells[lastPlayRow]) {
+    rowCells[lastPlayRow].forEach((c) => c.classList.remove("play-row"));
+    if (beatLabels[lastPlayRow]) beatLabels[lastPlayRow].classList.remove("play");
   }
-  if (b >= 0 && colCells[b]) {
-    colCells[b].forEach((c) => c.classList.add("play-col"));
-    if (colHeads[b]) colHeads[b].classList.add("play");
-    colHeads[b].scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (b >= 0 && rowCells[b]) {
+    rowCells[b].forEach((c) => c.classList.add("play-row"));
+    if (beatLabels[b]) beatLabels[b].classList.add("play");
+    // Keep the playhead centered so the strip scrolls upward as it plays.
+    beatLabels[b].scrollIntoView({ block: "center", inline: "nearest" });
   }
-  lastPlayCol = b;
+  lastPlayRow = b;
 }
 
 async function play() {
@@ -329,7 +369,7 @@ function stop() {
   clearTimeout(schedulerTimer);
   cancelAnimationFrame(rafId);
   scheduledQueue = [];
-  setPlayColumn(-1);
+  setPlayRow(-1);
   document.getElementById("playBtn").textContent = "▶ Play";
 }
 
@@ -440,8 +480,11 @@ bpmInput.addEventListener("change", () => {
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-  else if (e.code === "ArrowLeft") { e.preventDefault(); setCursor(state.cursor - 1); }
-  else if (e.code === "ArrowRight") { e.preventDefault(); setCursor(state.cursor + 1); }
+  else if (e.code === "ArrowUp") { e.preventDefault(); setCursor(state.cursor - 1); }
+  else if (e.code === "ArrowDown") { e.preventDefault(); setCursor(state.cursor + 1); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); setNoteCursor(state.noteCursor - 1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); setNoteCursor(state.noteCursor + 1); }
+  else if (e.key === "t" || e.key === "T") { e.preventDefault(); toggleAtCursor(); }
 });
 
 renderGrid();
