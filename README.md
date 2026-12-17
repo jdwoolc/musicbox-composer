@@ -1,9 +1,11 @@
 # 🎵 Music Box Composer
 
-A browser-based composer for 30-note music-box strips. Click notes onto a grid,
+A browser-based composer for the 30-note music-box sold on the website Grand Illusions [here](https://www.grand-illusions.com/products/30-note-music-box-set). Click notes onto a grid,
 step through the composition beat by beat, and play it back with a synthesized
 music-box sound. Python (Flask) serves the app; the grid and audio run in your
 browser via the Web Audio API — so sound works reliably even on WSL2.
+
+
 
 ## The scale
 
