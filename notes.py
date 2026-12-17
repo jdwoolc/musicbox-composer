@@ -1,22 +1,22 @@
 """The 30-note music-box scale.
 
 The notes below are the standard 30-note music-box strip layout, in ascending
-order. The octave numbers in the labels are the music-box strip's own numbering
-(they restart), not scientific pitch notation -- so we transpose the whole set
-up by ``OCTAVE_OFFSET`` octaves to land in a bright, audible register that
-sounds like a real music box.
+order, labelled exactly as printed on the paper tape. The tape's octave numbers
+are its own (the lowest octave has no number at all), not scientific pitch
+notation -- so we transpose the whole set up by ``OCTAVE_OFFSET`` octaves to
+land in a bright, audible register that sounds like a real music box.
 """
 
 # Ascending order, exactly as printed on a 30-note music-box strip.
 NOTE_NAMES = [
-    "C1", "D1", "G1", "A1", "B1", "C2", "D2", "E2", "F2", "F#2",
-    "G2", "G#2", "A2", "A#2", "B2", "C3", "C#3", "D3", "D#3", "E3",
-    "F3", "F#3", "G3", "G#3", "A3", "A#3", "B3", "C4", "D4", "E4",
+    "C", "D", "G", "A", "B", "C1", "D1", "E1", "F1", "F#1",
+    "G1", "G#1", "A1", "A#1", "B1", "C2", "C#2", "D2", "D#2", "E2",
+    "F2", "F#2", "G2", "G#2", "A2", "A#2", "B2", "C3", "D3", "E3",
 ]
 
 # Shift every note up this many octaves from scientific pitch so the lowest
-# note (labelled "C1") sounds at C3 (~131 Hz) and the top ("E4") at E6 (~1319 Hz).
-OCTAVE_OFFSET = 2
+# note (labelled "C") sounds at C3 (~131 Hz) and the top ("E3") at E6 (~1319 Hz).
+OCTAVE_OFFSET = 3
 
 _SEMITONES = {
     "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
@@ -25,9 +25,14 @@ _SEMITONES = {
 
 
 def note_frequency(name, octave_offset=OCTAVE_OFFSET):
-    """Return the frequency in Hz for a strip label like ``"C1"`` or ``"F#2"``."""
-    octave = int(name[-1])
-    letter = name[:-1].upper()
+    """Return the frequency in Hz for a strip label like ``"C"`` or ``"F#2"``.
+
+    A label with no octave digit belongs to the strip's lowest octave (0).
+    """
+    if name[-1].isdigit():
+        octave, letter = int(name[-1]), name[:-1].upper()
+    else:
+        octave, letter = 0, name.upper()
     semitone = _SEMITONES[letter]
     midi = (octave + 1 + octave_offset) * 12 + semitone
     return 440.0 * 2 ** ((midi - 69) / 12.0)

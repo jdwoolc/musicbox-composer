@@ -11,11 +11,12 @@ The 30 available notes, in ascending order, are the standard 30-note music-box
 layout:
 
 ```
-C1  D1  G1  A1  B1  C2  D2  E2  F2  F#2 G2  G#2 A2  A#2 B2
-C3  C#3 D3  D#3 E3  F3  F#3 G3  G#3 A3  A#3 B3  C4  D4  E4
+C   D   G   A   B   C1  D1  E1  F1  F#1 G1  G#1 A1  A#1 B1
+C2  C#2 D2  D#2 E2  F2  F#2 G2  G#2 A2  A#2 B2  C3  D3  E3
 ```
 
-The octave numbers are the strip's own numbering. The whole set is transposed
+The labels match those printed on the standard paper tape (the lowest octave
+is unnumbered). The whole set is transposed
 up so it sounds in a bright, audible register (see `OCTAVE_OFFSET` in
 `notes.py`). Any combination of the 30 notes can be active on any beat.
 

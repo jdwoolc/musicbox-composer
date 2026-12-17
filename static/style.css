@@ -9,6 +9,11 @@
   --on: #e5b769;
   --on-glow: rgba(229, 183, 105, 0.55);
   --cursor: #7aa2ff;
+  /* chosen (cursor row/column) cell colours, and their average with --on */
+  --chosen: color-mix(in srgb, var(--cursor) 10%, var(--panel-2));
+  --chosen-x: color-mix(in srgb, var(--cursor) 20%, var(--panel-2));
+  --on-chosen: color-mix(in srgb, var(--on), var(--chosen));
+  --on-chosen-x: color-mix(in srgb, var(--on), var(--chosen-x));
   --play: #64d6a4;
   --grid-line: #3a3340;
   --label-w: 48px;   /* beat-number column on the left */
@@ -169,6 +174,9 @@ main { padding: 16px; }
   background: radial-gradient(circle at center, var(--on) 45%, #caa055 100%);
   box-shadow: inset 0 0 3px var(--on-glow);
 }
+/* active + chosen: halfway between the active gold and the chosen tint */
+.cell.on.cursor-row, .cell.on.cursor-col { background: var(--on-chosen); }
+.cell.on.cursor-row.cursor-col { background: var(--on-chosen-x); }
 /* the crosshair intersection gets a ring (the 't' toggle target) */
 .cell.cursor-cell { box-shadow: inset 0 0 0 2px var(--cursor); }
 .cell.on.cursor-cell { box-shadow: inset 0 0 0 2px var(--cursor), inset 0 0 3px var(--on-glow); }
